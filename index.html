@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15131c">
+  <title>神秘卡片</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --serif: "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
+      --ink: #493448;
+      background: #15131c;
+      color: #f4dfba;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid #f9c778; outline-offset: 5px; }
+    [hidden] { display: none !important; }
+
+    .page {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      padding: 4.5rem 1.5rem;
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 46%, #332538, #201b29 42%, #15131c 78%);
+    }
+    .page::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      background: radial-gradient(ellipse at 50% 43%, #825126, #382033 42%, #15131c 76%);
+      opacity: 0;
+      transition: opacity 1s;
+    }
+    .page.is-sun::before { opacity: 1; }
+    .starfield {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: .88;
+      transition: opacity 1s;
+    }
+    .page.is-sun .starfield { opacity: .48; }
+    .star {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--size);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--color);
+      box-shadow: 0 0 .45rem var(--color);
+      opacity: var(--brightness);
+      animation: twinkle var(--period) var(--delay) ease-in-out infinite;
+    }
+    .star.is-cross::before, .star.is-cross::after {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: .7rem;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--color), transparent);
+      content: "";
+      transform: translate(-50%, -50%);
+    }
+    .star.is-cross::after { transform: translate(-50%, -50%) rotate(90deg); }
+    @keyframes twinkle {
+      0%, 100% { opacity: var(--dim); scale: .75; }
+      48% { opacity: var(--brightness); scale: 1.15; }
+    }
+    @media (max-width: 600px) {
+      .star:nth-child(2n) { display: none; }
+    }
+    .edit {
+      position: absolute;
+      z-index: 8;
+      top: max(.9rem, env(safe-area-inset-top));
+      right: max(.9rem, env(safe-area-inset-right));
+    }
+    .utility {
+      border: 1px solid #d6af7866;
+      border-radius: 2rem;
+      padding: .6rem .95rem;
+      color: #f1dcb9;
+      background: #231c2c;
+    }
+    .utility:hover { background: #3a2a42; }
+
+    .scene {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(100%, 26rem);
+      perspective: 900px;
+    }
+    .envelope, .wish-card, .redemption { grid-area: 1 / 1; }
+    .envelope {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.66;
+    }
+    .back, .pocket, .flap, .address, .seal, .open { position: absolute; }
+    .back {
+      z-index: 1;
+      inset: 0;
+      border: 1px solid #be9b71;
+      border-radius: 6px;
+      background: radial-gradient(circle at 50% 84%, #52364c, #352539 70%);
+      box-shadow: 0 23px 60px #0c0814c9;
+    }
+    .pocket {
+      z-index: 3;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 5px;
+      clip-path: polygon(0 0, 50% 64%, 100% 0, 100% 100%, 0 100%);
+      background:
+        radial-gradient(circle, #855f3e24 .55px, transparent .95px) 0 0 / 4px 4px,
+        radial-gradient(circle, #fff4ce55 .55px, transparent 1px) 2px 1px / 5px 5px,
+        linear-gradient(155deg, #e1c697, #f0ddb3 58%, #cba879);
+      border: 1px solid #b38d64;
+    }
+    .pocket::before {
+      position: absolute;
+      inset: .35rem;
+      content: "";
+      border: 1px solid #b7915d;
+      border-radius: 2px;
+    }
+    .pocket::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background:
+        linear-gradient(34deg, transparent 49.7%, #8a633978 50%, transparent 50.6%) left bottom / 50% 55% no-repeat,
+        linear-gradient(-34deg, transparent 49.7%, #8a633978 50%, transparent 50.6%) right bottom / 50% 55% no-repeat;
+    }
+    .flap {
+      z-index: 4;
+      inset: 0 0 34%;
+      transform-origin: top center;
+      filter: drop-shadow(0 2px 3px #69401f7d);
+    }
+    .flap::before, .flap::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      clip-path: polygon(0 0, 100% 0, 52% 98%, 48% 98%);
+    }
+    .flap::before {
+      border-radius: 5px 5px 0 0;
+      background: linear-gradient(162deg, #f8eac8 3%, #e8cda3 77%, #c39a66);
+    }
+    .flap::after {
+      inset: .35rem .75rem .6rem;
+      background: linear-gradient(32deg, transparent 48.9%, #af895f90 49.7%, transparent 50.6%) left bottom / 50% 100% no-repeat,
+        linear-gradient(-32deg, transparent 48.9%, #af895f90 49.7%, transparent 50.6%) right bottom / 50% 100% no-repeat;
+    }
+    .seal {
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      top: 57%;
+      left: 50%;
+      width: clamp(2.4rem, 10vw, 3.45rem);
+      aspect-ratio: 1;
+      translate: -50% -25%;
+      border: 4px double #b98865;
+      border-radius: 47% 53% 50% 46%;
+      background: radial-gradient(circle at 37% 32%, #935967, #613248 67%, #48243b);
+      box-shadow: 0 4px 9px #50332278;
+      color: #f5d7a4;
+      font: 1.6rem Georgia, serif;
+    }
+    .address {
+      z-index: 4;
+      right: 7%;
+      bottom: 11%;
+      max-width: 73%;
+      overflow-wrap: anywhere;
+      color: #493449;
+      font-family: var(--serif);
+      font-weight: 600;
+      font-size: clamp(.85rem, 4vw, 1.12rem);
+      text-align: right;
+      text-shadow: 0 1px #fff1ce;
+    }
+    .address-prefix { font-style: italic; }
+    .open {
+      z-index: 6;
+      inset: 0;
+      width: 100%;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+    }
+    .envelope:has(.open:hover) .seal { filter: brightness(1.17); }
+
+    .wish-card {
+      z-index: 2;
+      position: relative;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      width: 86%;
+      min-height: 12rem;
+      gap: .75rem;
+      padding: 1.5rem 1.2rem;
+      border: 1px solid #ddb888;
+      border-radius: 4px;
+      background: radial-gradient(circle, #94613c30 .65px, transparent 1px) 0 0 / 5px 5px,
+        linear-gradient(145deg, #fff4d9, #e6c698);
+      color: var(--ink);
+      box-shadow: 0 14px 42px #0e0816a1;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .wish-card::before {
+      position: absolute;
+      inset: .45rem;
+      content: "";
+      border: 1px solid #a77c5289;
+      pointer-events: none;
+    }
+    .wish-card:hover .card-action { color: #6b3860; }
+    .card-title {
+      font: 700 clamp(1.35rem, 6vw, 2rem) var(--serif);
+    }
+    .card-message, .card-note, .redeem-copy { white-space: pre-wrap; }
+    .card-message { font: 1rem/1.65 var(--serif); }
+    .card-note { font-size: .83rem; color: #61484d; }
+    .card-action {
+      color: #6e4b58;
+      font-size: .82rem;
+      text-decoration: underline;
+      text-underline-offset: .22em;
+    }
+    .scene[data-state="opening"] .open, .scene[data-state="opening"] .wish-card { pointer-events: none; }
+    .scene[data-state="opening"] .flap { animation: unseal 1.58s both; }
+    .scene[data-state="opening"] :is(.back, .pocket, .address) { animation: envelope-fade 1.58s both; }
+    .scene[data-state="opening"] .seal { animation: seal-fade .45s both; }
+    .scene[data-state="opening"] .wish-card { animation: pull-card 1.58s both; }
+    @keyframes unseal {
+      0% { transform: rotateX(0deg); }
+      27%, 58% { transform: rotateX(170deg); opacity: 1; z-index: 1; }
+      86%, 100% { transform: rotateX(170deg); opacity: 0; z-index: 1; }
+    }
+    @keyframes envelope-fade {
+      0%, 53% { opacity: 1; }
+      88%, 100% { opacity: 0; }
+    }
+    @keyframes seal-fade {
+      35% { filter: brightness(1.5); }
+      to { opacity: 0; scale: .85; }
+    }
+    @keyframes pull-card {
+      0%, 20% { transform: translateY(2.1rem) scale(.9); opacity: 0; }
+      34% { opacity: 1; }
+      61% { transform: translateY(-46%) scale(.96); }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .scene[data-state="turning"] .wish-card {
+      animation: dissolve-card .48s both;
+      pointer-events: none;
+    }
+    @keyframes dissolve-card {
+      to { transform: translateY(1rem) rotateX(45deg) scale(.82); opacity: 0; }
+    }
+
+    .redemption { width: 100%; text-align: center; }
+    .sun {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(62vw, 15rem);
+      aspect-ratio: 1;
+      margin: 0 auto 1.6rem;
+      filter: drop-shadow(0 0 1.3rem #ff983a85);
+    }
+    .sun::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, transparent 0deg 6deg, #dc8b3e 6.4deg, #ffeabe 7deg, transparent 7.65deg 12deg);
+      mask-image: radial-gradient(circle, transparent 0 44%, black 48% 59%, transparent 71%);
+    }
+    .sun::after {
+      z-index: 1;
+      width: 51%;
+      aspect-ratio: 1;
+      border: 1px solid #fff1c2;
+      border-radius: 50%;
+      content: "";
+      background:
+        repeating-radial-gradient(circle at 32% 28%, transparent 0 6px, #fff1bf19 7px 8px),
+        radial-gradient(circle at 38% 30%, #fff3bd, #f9be67 57%, #d56b35 100%);
+      box-shadow: 0 0 2.2rem #ff9a39a8, 0 0 5.1rem #e36c3d6d, inset 0 0 .8rem #fff4bc85;
+    }
+    .redemption:not([hidden]) .sun { animation: sunrise 1.2s cubic-bezier(.16,.75,.25,1) both; }
+    .redemption:not([hidden]) .sun::before { animation: rays 1.6s ease-out both; }
+    .sun-title {
+      margin: 0;
+      color: #ffe9bd;
+      font: 600 clamp(1.45rem, 6vw, 2.2rem) var(--serif);
+      overflow-wrap: anywhere;
+    }
+    .redeem-copy { margin: .65rem 0 0; color: #f1ce9e; line-height: 1.65; overflow-wrap: anywhere; }
+    .redemption:not([hidden]) .redeem-text { animation: show-copy .8s .28s both; }
+    .redeem-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: .6rem;
+      margin-top: 1.75rem;
+    }
+    .save-image {
+      color: #372331;
+      border-color: #ebc287;
+      background: #ebc287;
+    }
+    .save-image:hover { background: #ffdb9f; }
+    @keyframes sunrise {
+      from { scale: .34; opacity: 0; }
+      to { scale: 1; opacity: 1; }
+    }
+    @keyframes rays {
+      from { rotate: -28deg; scale: .7; opacity: 0; }
+      to { rotate: 0deg; scale: 1; opacity: 1; }
+    }
+    @keyframes show-copy {
+      from { opacity: 0; translate: 0 .6rem; }
+      to { opacity: 1; translate: 0 0; }
+    }
+
+    dialog {
+      width: min(calc(100% - 2rem), 30rem);
+      max-height: calc(100% - 2rem);
+      color: #f4dfba;
+      border: 1px solid #9d7459;
+      border-radius: 1rem;
+      background: #251e30;
+      padding: 1.35rem;
+    }
+    dialog::backdrop { background: #0b0711ba; }
+    dialog h2 { margin: 0 0 1rem; font: 600 1.45rem var(--serif); }
+    label { display: grid; gap: .3rem; margin-bottom: .65rem; }
+    input, textarea {
+      width: 100%;
+      padding: .55rem .65rem;
+      color: inherit;
+      border: 1px solid #91735d;
+      border-radius: .35rem;
+      background: #171321;
+    }
+    textarea { resize: vertical; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: .65rem; padding-top: .4rem; }
+    .save { background: #e3b884; color: #231725; }
+    .save:hover { background: #f4d0a3; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="page">
+    <div class="starfield" id="starfield" aria-hidden="true"></div>
+    <div class="scene" id="scene" data-state="closed">
+      <div class="envelope" id="envelope">
+        <span class="back" aria-hidden="true"></span>
+        <span class="pocket" aria-hidden="true"></span>
+        <span class="flap" aria-hidden="true"></span>
+        <span class="seal" aria-hidden="true">✧</span>
+        <span class="address"><span class="address-prefix">To：</span><span id="recipient"></span></span>
+        <button class="open" id="open" type="button" aria-label="打开信封"></button>
+      </div>
+      <button class="wish-card" id="card" type="button" hidden="">
+        <span class="card-title" id="card-title"></span>
+        <span class="card-message" id="card-message"></span>
+        <span class="card-note" id="card-note"></span>
+        <span class="card-action">轻触卡片</span>
+      </button>
+      <section class="redemption" id="redemption" aria-labelledby="sun-title" tabindex="-1" hidden="">
+        <div class="sun" aria-hidden="true"></div>
+        <div class="redeem-text">
+          <h1 class="sun-title" id="sun-title"></h1>
+          <p class="redeem-copy" id="redeem-copy"></p>
+        </div>
+        <div class="redeem-actions">
+          <button class="utility save-image" id="save-image" type="button">保存图片</button>
+          <button class="utility" id="replay" type="button">再看一次</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script id="card-copy" type="application/json">{"recipient":"罗雅纹","title":"神秘卡片","message":"这张卡里，藏着一个好东西","note":"","sunTitle":"愿望卡","redemption":"凭此卡可以为你实现一个愿望\n想好了，就带着这颗太阳来找李桂栋\n兑换期限截至2026.12.31"}</script>
+  <script>
+    const get = (id) => document.getElementById(id);
+    const copyNode = get('card-copy');
+    const page = get('page');
+    const scene = get('scene');
+    const envelope = get('envelope');
+    const openButton = get('open');
+    const card = get('card');
+    const redemption = get('redemption');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const textFields = {
+      recipient: 'recipient',
+      title: 'card-title',
+      message: 'card-message',
+      note: 'card-note',
+      sunTitle: 'sun-title',
+      redemption: 'redeem-copy',
+    };
+    const copy = JSON.parse(copyNode.textContent);
+
+    function populateSky() {
+      const stars = document.createDocumentFragment();
+      const colors = ['#e7ddff', '#c1cdff', '#fff1d2'];
+      for (let index = 0; index < 96; index++) {
+        const star = document.createElement('span');
+        const prominent = index % 11 === 0;
+        const column = index % 12;
+        const row = Math.floor(index / 12);
+        star.className = prominent ? 'star is-cross' : 'star';
+        star.style.setProperty('--x', ((column + .12 + Math.random() * .76) / 12 * 100) + '%');
+        star.style.setProperty('--y', ((row + .12 + Math.random() * .76) / 8 * 100) + '%');
+        star.style.setProperty('--size', (prominent ? 2.6 : 1 + Math.random() * 1.3) + 'px');
+        star.style.setProperty('--color', colors[index % colors.length]);
+        star.style.setProperty('--brightness', prominent ? '.95' : .38 + Math.random() * .44);
+        star.style.setProperty('--dim', prominent ? '.27' : .09 + Math.random() * .17);
+        star.style.setProperty('--period', (3.1 + Math.random() * 4.5) + 's');
+        star.style.setProperty('--delay', (-Math.random() * 8) + 's');
+        stars.append(star);
+      }
+      get('starfield').append(stars);
+    }
+
+    function renderCopy() {
+      for (const [field, id] of Object.entries(textFields)) {
+        const element = get(id);
+        element.textContent = copy[field];
+        element.hidden = !copy[field];
+      }
+      openButton.setAttribute('aria-label', '打开寄给 ' + copy.recipient + ' 的信封');
+    }
+
+    function wrapImageText(context, text, maxWidth) {
+      if (!text) return [];
+      return text.split('\n').flatMap((paragraph) => {
+        const lines = [];
+        let line = '';
+        for (const character of paragraph) {
+          if (line && context.measureText(line + character).width > maxWidth) {
+            lines.push(line.trimEnd());
+            line = character.trimStart();
+          } else {
+            line += character;
+          }
+        }
+        lines.push(line);
+        return lines;
+      });
+    }
+
+    function renderSunImage() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      const context = canvas.getContext('2d');
+      const titleFont = '600 64px ' + getComputedStyle(get('sun-title')).fontFamily;
+      const bodyFont = '35px ' + getComputedStyle(get('redeem-copy')).fontFamily;
+      context.font = titleFont;
+      const titleLines = wrapImageText(context, copy.sunTitle, 850);
+      context.font = bodyFont;
+      const bodyLines = wrapImageText(context, copy.redemption, 850);
+      const textHeight = titleLines.length * 84 + bodyLines.length * 58 + 18;
+      canvas.height = Math.max(1350, textHeight + 790);
+      const centerX = canvas.width / 2;
+      const centerY = (canvas.height - textHeight) / 2 - 45;
+
+      const sky = context.createRadialGradient(centerX, centerY, 25, centerX, centerY, 760);
+      sky.addColorStop(0, '#825126');
+      sky.addColorStop(.56, '#382033');
+      sky.addColorStop(1, '#15131c');
+      context.fillStyle = sky;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (const star of get('starfield').children) {
+        const style = star.style;
+        const x = parseFloat(style.getPropertyValue('--x')) / 100 * canvas.width;
+        const y = parseFloat(style.getPropertyValue('--y')) / 100 * canvas.height;
+        const radius = parseFloat(style.getPropertyValue('--size'));
+        context.globalAlpha = .54 * parseFloat(style.getPropertyValue('--brightness'));
+        context.fillStyle = style.getPropertyValue('--color');
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+        if (star.classList.contains('is-cross')) {
+          context.fillRect(x - 7, y - .7, 14, 1.4);
+          context.fillRect(x - .7, y - 7, 1.4, 14);
+        }
+      }
+      context.globalAlpha = 1;
+
+      const halo = context.createRadialGradient(centerX, centerY, 95, centerX, centerY, 350);
+      halo.addColorStop(0, '#ffae538a');
+      halo.addColorStop(.44, '#f894402d');
+      halo.addColorStop(1, '#f8944000');
+      context.fillStyle = halo;
+      context.fillRect(centerX - 350, centerY - 350, 700, 700);
+      context.save();
+      context.translate(centerX, centerY);
+      const ray = context.createLinearGradient(150, 0, 252, 0);
+      ray.addColorStop(0, '#ffdc9c00');
+      ray.addColorStop(.38, '#ffe4abce');
+      ray.addColorStop(1, '#f9b26500');
+      context.fillStyle = ray;
+      for (let index = 0; index < 30; index++) {
+        context.beginPath();
+        context.moveTo(150, -1.5);
+        context.lineTo(252, 0);
+        context.lineTo(150, 1.5);
+        context.fill();
+        context.rotate(Math.PI / 15);
+      }
+      context.restore();
+
+      const sunlight = context.createRadialGradient(centerX - 48, centerY - 49, 3, centerX, centerY, 139);
+      sunlight.addColorStop(0, '#fff3bd');
+      sunlight.addColorStop(.65, '#f9be67');
+      sunlight.addColorStop(1, '#d56b35');
+      context.fillStyle = sunlight;
+      context.strokeStyle = '#fff1c2';
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(centerX, centerY, 132, 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+
+      context.textAlign = 'center';
+      context.textBaseline = 'top';
+      let textY = centerY + 300;
+      context.font = titleFont;
+      context.fillStyle = '#ffe9bd';
+      for (const line of titleLines) {
+        context.fillText(line, centerX, textY);
+        textY += 84;
+      }
+      textY += 18;
+      context.font = bodyFont;
+      context.fillStyle = '#f1ce9e';
+      for (const line of bodyLines) {
+        context.fillText(line, centerX, textY);
+        textY += 58;
+      }
+      return canvas;
+    }
+
+    get('save-image').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.href = renderSunImage().toDataURL('image/png');
+      link.download = '兑换凭证.png';
+      link.click();
+    });
+
+    function showCard() {
+      scene.dataset.state = 'card';
+      envelope.hidden = true;
+      card.hidden = false;
+      if (!get('editor')?.open) card.focus({ preventScroll: true });
+    }
+
+    function showSun() {
+      scene.dataset.state = 'sun';
+      card.hidden = true;
+      redemption.hidden = false;
+      if (!get('editor')?.open) redemption.focus({ preventScroll: true });
+    }
+
+    openButton.addEventListener('click', () => {
+      if (scene.dataset.state !== 'closed') return;
+      if (reducedMotion.matches) {
+        showCard();
+        return;
+      }
+      scene.dataset.state = 'opening';
+      card.hidden = false;
+    });
+    card.addEventListener('click', () => {
+      if (scene.dataset.state !== 'card') return;
+      page.classList.add('is-sun');
+      if (reducedMotion.matches) {
+        showSun();
+        return;
+      }
+      scene.dataset.state = 'turning';
+    });
+    card.addEventListener('animationend', (event) => {
+      if (event.animationName === 'pull-card') showCard();
+      if (event.animationName === 'dissolve-card') showSun();
+    });
+    reducedMotion.addEventListener('change', ({ matches }) => {
+      if (!matches) return;
+      if (scene.dataset.state === 'opening') showCard();
+      if (scene.dataset.state === 'turning') showSun();
+    });
+    get('replay').addEventListener('click', () => {
+      page.classList.remove('is-sun');
+      scene.dataset.state = 'closed';
+      redemption.hidden = true;
+      envelope.hidden = false;
+      openButton.focus({ preventScroll: true });
+    });
+
+    renderCopy();
+    populateSky();
+  </script>
+</body></html>
